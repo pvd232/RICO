@@ -1,0 +1,28 @@
+{
+  "accepted_at": "2026-09-22T00:00:00-04:00",
+  "accepted_by": "operator",
+  "pair_block_id": "M2-PB-01",
+  "requirement_id": "M2-REQ-01",
+  "status": "complete",
+  "selected_mil_path": {
+    "experiment": "v1952_direct_mil_control_term_ablation",
+    "condition": "without_control",
+    "seed": 123460,
+    "hold_PearsonDelta": 0.6025499488874759,
+    "prototype_role": "single_query_prototype",
+    "prototype_sha256": "5a6d2c568a99124ffbda5132736b8d84002713ad2213a5fc149e06218f89fa0b"
+  },
+  "accepted_boundary": {
+    "standalone_mil_scope": "The selected standalone MIL rebuild is the v1952 seed-123460 without_control Direct MIL path.",
+    "single_query_architecture": "The active architecture creates one student query; the inherited proto_count 11 setting is dormant for the selected standalone path.",
+    "hopfield_output_boundary": "Generic full-stack Step01/Hopfield bindings are outside this standalone MIL PairBlock acceptance boundary."
+  },
+  "source_files": [
+    "experiments/v1953_direct_mil_simplified_scorer_promotion/specs/promotion.yaml",
+    "experiments/v1952_direct_mil_control_term_ablation/diagnostics/seed_123460/build_report.json",
+    "experiments/v1951_direct_mil_causal_reconstruction/scripts/run_causal_reconstruction.py",
+    "experiments/v1952_direct_mil_control_term_ablation/scripts/run_control_term_multiseed.py"
+  ],
+  "next_pair_block_id": "M2-PB-02",
+  "next_action": "Freeze the MIL input ledger and restore the exact historical training bundle, bags, priors, and conditioning arrays."
+}
