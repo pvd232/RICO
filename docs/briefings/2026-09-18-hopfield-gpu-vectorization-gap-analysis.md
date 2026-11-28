@@ -39,6 +39,119 @@ where identified. Full working-set memory and numerical parity require observati
 
 ## Evidence snapshot
 
+### Line-by-line audit continuation — not yet complete
+
+The 60-boundary table is an operation inventory, not proof that every source
+line was reviewed. The continuation below fixes the source snapshot at
+`bf12bc03591e09f5ea7a5f9adea197f4aa680839`. User-authored working files such as
+`control_programs2.py` are outside that snapshot. No numerical source is edited
+by this review. Static counterexamples below have not been executed.
+
+| Complete-file reads in this continuation | Scope inspected |
+|---|---|
+| `commands/replay.py`, `commands/response_reconstruction.py`, `commands/family64.py` | Argument selection, source resolution, declaration calls, run handoffs, receipt writes, failure paths |
+| `domain/k562/hopfield.py`, `stages/k562/hopfield.py` | Input schemas/loaders, encoder, training, monitoring, checkpoints, retrieval, scoring and persisted outputs |
+| `domain/k562/core83.py`, `domain/k562/ctrl19_holdout.py` | Axis binding, projection, clustering, ridge selection, output metadata |
+| `domain/k562/response40.py`, `domain/k562/response_blocks.py`, `domain/k562/response_coordinates.py` | Bank alignment, rotation, assignment, coordinate fitting, archive validation and writing |
+| `domain/k562/control_state.py`, `domain/k562/response_targets.py` | Split schema, projection, response truth, gene shifts, target-bundle assembly |
+| `domain/k562/atlas.py`, `domain/k562/control_programs.py`, `data/fast_h5ad.py` | QC/slimming, residualization, restart updates, consensus, reconstruction, metadata, all reader/writer helpers |
+| Numerical solver modules for ridge, randomized SVD and NNLS | Device transfers, iterative updates, termination and reconstruction |
+
+Remaining coverage includes complete upstream gene-panel/identifier/prior
+builders, the remaining declarations and stage wrappers, their configuration
+and observing tests, and a fresh full comparison of the selected historical
+functions and failed-stage framework paths. Previously inspected excerpts do
+not close those complete-file obligations. Verdict remains **Incomplete**.
+
+#### L1 — Required split provenance omitted during target assembly [P1, blocks replay]
+
+**Locations.** `src/rico/domain/k562/response_targets.py:1225`,
+`build_response_target_bundle`; `src/rico/domain/k562/control_state.py:39`,
+`PerturbationSplitOrder.source_surface_npz`.
+
+The caller supplies only the three perturbation axes:
+
+```python
+splits = PerturbationSplitOrder(
+    fit=tuple(training_arrays["perts_fit"].astype(str).tolist()),
+    tune=tuple(training_arrays["perts_tune"].astype(str).tolist()),
+    hold=tuple(training_arrays["perts_hold"].astype(str).tolist()),
+)
+```
+
+The model requires a fourth field without a default:
+
+```python
+source_surface_npz: str = Field(min_length=1, ...)
+```
+
+**Counterexample.** Valid base arrays and metadata reach this constructor and
+fail model validation before descriptor loading or hold-shift fitting. This
+is a construction failure, not a GPU-performance issue.
+
+**Repair boundary.** Carry the genuine split record into this operation, or
+use a separately defined axis-only value where only axes are required. Do not
+invent a source path to satisfy validation. The chosen interface must preserve
+the original split provenance in the persisted bundle.
+
+**Focused observer.** Construct a valid minimal response-target base and
+assemble the bundle with an existing valid split record. Observe completion
+past this constructor and unchanged fit/tune/hold ordering. Execution pending.
+
+#### L2 — Selected weights and resume state describe different epochs [P1 for resume]
+
+**Locations.** `src/rico/domain/k562/hopfield.py:1106`,
+`train_v1938_encoder`; `src/rico/stages/k562/hopfield.py:202`,
+`train_hopfield`.
+
+The trainer reloads the best epoch's weights but returns the final optimizer:
+
+```python
+model.load_state_dict(best_state)
+model.eval()
+return model, history, optimizer, best_epoch
+```
+
+The wrapper saves those selected weights as `model`, then saves
+`optimizer.state_dict()`, final RNG state, and `epoch=config.epochs` in
+`ResumeState`.
+
+**Counterexample.** Epoch 2 wins a three-epoch run. Published model parameters
+come from epoch 2, while Adam moments and RNG come from epoch 3. Combining the
+two cannot resume the same training trajectory. Selected-model inference is
+not invalidated by this mismatch.
+
+**Repair boundary.** Persist the final training model with its optimizer/RNG
+as one resume checkpoint, separately from the selected inference model; or
+snapshot the complete selected-epoch state. Do not rerun completed predictions
+solely to repair the resume artifact.
+
+**Focused observer.** Force the best score before the last epoch; compare a
+resumed next update against the matching uninterrupted training state, and
+independently verify selection of the best inference weights. Execution pending.
+
+#### L3 — Family64 ignores the replay's selected slim atlas [P1, input consistency]
+
+**Location.** `src/rico/commands/family64.py:172`,
+`execute_family64_foundation`.
+
+```python
+slim = _artifact(root, DEFAULT_RUNS["slim_atlas"], ...)
+```
+
+The function accepts the response run but no slim-atlas reference. It resolves
+the registry's fixed atlas instead of accepting the atlas selected by its
+caller. A caller-selected rebuild therefore does not determine the atlas used
+to construct the family64 gene catalog. If the registry target is unavailable,
+this is also a resolution failure; that availability has not been checked here.
+
+**Repair boundary.** Pass the already-selected slim-atlas artifact through the
+family64 interface and use it for gene-catalog construction. Retain an explicit
+historical atlas only when the caller deliberately requests that comparison.
+
+**Focused observer.** Supply atlas A while the registry points to B; inspect
+the gene-catalog declaration and assert that its input is A. Execution pending.
+
 - Rebuilt source: `mantra-rebuild@bf12bc03591e09f5ea7a5f9adea197f4aa680839`.
 - Historical source: `v1691_full_scratch_family64_ag_film_rebuild`.
 - Selected model reference: `mantra@919db054d6b0a87815824a9e1702ad1e710632ff`,
